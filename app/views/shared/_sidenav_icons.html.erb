@@ -1,0 +1,9 @@
+<%# close button %>
+<%= link_to "#", class: "nav-link text-dark", data: { action: "click->toggle#change", toggle_target: "close" } do %>
+  <i class="fa-regular fa-square-caret-left"></i>
+<% end %>
+
+<%# open button %>
+<%= link_to "#", class: "nav-link text-dark d-none", data: { action: "click->toggle#change", toggle_target: "open" } do %>
+  <i class="fa-regular fa-square-caret-right"></i>
+<% end %>

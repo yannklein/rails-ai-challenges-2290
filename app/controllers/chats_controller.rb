@@ -18,5 +18,9 @@ class ChatsController < ApplicationController
     # @chat = Chat.find(params[:id])
     @chat = current_user.chats.find(params[:id])
     @message = Message.new
+    respond_to do |format|
+      format.html
+      format.text { render :show, formats: [:text] }
+    end
   end
 end
