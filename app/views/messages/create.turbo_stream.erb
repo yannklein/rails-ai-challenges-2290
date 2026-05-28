@@ -3,11 +3,6 @@
   <%= turbo_stream.update "chat_title", @chat.title %>
 <% end %>
 
-<%# adding the new 2 messages to the <div id="messages"> %>
-<%= turbo_stream.append "messages" do %>
-  <%= render "messages/message", message: @message %>
-  <%= render "messages/message", message: @assistant_message %>
-<% end %>
 
 <%# overriding the old form with %>
 <%# a new empty one in <div id="new_message_container"> %>

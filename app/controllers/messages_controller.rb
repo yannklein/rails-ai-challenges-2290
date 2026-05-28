@@ -10,12 +10,12 @@ class MessagesController < ApplicationController
     @message.role = "user"
 
     if @message.save
-      @ruby_llm_chat = RubyLLM.chat
 
-      build_conversation_history
+      @assistant_message = @chat.messages.create(role: "assistant", content: "")
 
-      response = @ruby_llm_chat.with_instructions(instructions).ask(@message.content)
-      @assistant_message = Message.create(role: "assistant", content: response.content, chat: @chat)
+      response = ask_llm
+      @assistant_message.update(content: response.content)
+      # broadcast_replace(@assistant_message)
 
       @chat.generate_title_from_first_message
 
@@ -49,7 +49,27 @@ class MessagesController < ApplicationController
 
   def build_conversation_history
     @chat.messages.each do |message|
+      next if message.content.blank?
+
       @ruby_llm_chat.add_message(message)
     end
+  end
+
+  def ask_llm
+    @ruby_llm_chat = RubyLLM.chat
+
+    build_conversation_history
+
+    @ruby_llm_chat.with_instructions(instructions)
+    @ruby_llm_chat.ask(@message.content) do |chunk|
+      next if chunk.content.blank? # skip empty chunks
+
+      @assistant_message.content += chunk.content
+      broadcast_replace(@assistant_message)
+    end
+  end
+
+  def broadcast_replace(message)
+    Turbo::StreamsChannel.broadcast_replace_to(@chat, target: helpers.dom_id(message), partial: "messages/message", locals: { message: message })
   end
 end
