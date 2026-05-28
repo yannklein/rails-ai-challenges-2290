@@ -1,6 +1,19 @@
 class MessagesController < ApplicationController
-  SYSTEM_PROMPT = "You are a Teaching Assistant.\n\nI am a student at the Le Wagon AI Software Development Bootcamp, learning how to code.\n\nHelp me break down my problem into small, actionable steps, without giving away solutions.\n\nAnswer concisely in Markdown."
+  SYSTEM_PROMPT = <<~PROMPT
+    You are a Teaching Assistant at the Le Wagon Bootcamp.
 
+    Help me break down my problem into small, actionable steps,
+    without giving away solutions.
+
+    You have access to tools:
+    - Search for challenges in our database when a student asks about a topic.
+    - Check teacher availability when a student needs help from a person.
+    - Create a help ticket with a single available teacher when a student asks for help. Do not create multiple tickets.
+
+    Answer concisely in Markdown.
+  PROMPT
+
+  BATCH_NUMBER = 2290
   def create
     @chat = current_user.chats.find(params[:chat_id])
     @challenge = @chat.challenge
@@ -59,6 +72,11 @@ class MessagesController < ApplicationController
     @ruby_llm_chat = RubyLLM.chat
 
     build_conversation_history
+
+    @ruby_llm_chat.with_tool(SearchChallengesTool) 
+    @ruby_llm_chat.with_tool(AvailableTeachersTool.new(batch_number: BATCH_NUMBER))
+    @ruby_llm_chat.with_tool(CreateHelpTicketTool.new(user: current_user))
+
 
     @ruby_llm_chat.with_instructions(instructions)
     @ruby_llm_chat.ask(@message.content) do |chunk|
